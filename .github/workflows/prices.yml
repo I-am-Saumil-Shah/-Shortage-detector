@@ -1,0 +1,26 @@
+name: Refresh prices
+on:
+  schedule:
+    - cron: "*/30 4-10 * * 1-5"   # every 30 min, ~09:30-16:00 IST on weekdays
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Fetch prices only
+        env:
+          MODE: prices
+        run: python scripts/update.py
+      - name: Commit if changed
+        run: |
+          git config user.name "shortage-alpha-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || (git commit -m "prices: $(date -u +%FT%H:%MZ)" && git pull --rebase -q && git push)
