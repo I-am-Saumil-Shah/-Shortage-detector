@@ -116,22 +116,32 @@ def trade(sig):
     return sig, ok
 
 def main():
+    mode = os.environ.get("MODE", "all")          # "prices" = quick intraday refresh, "all" = prices + news + trade
     prev = {}
     if os.path.exists(OUT):
         try: prev = json.load(open(OUT, encoding="utf-8"))
         except Exception: pass
+    pm = prev.get("meta", {})
+    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     p, np_ = prices(prev.get("prices", {}))
-    s, nn = news(prev.get("signals", {}))
-    s, nt = trade(s)
-    if np_ + nn + nt == 0:
-        print("ALL SOURCES FAILED:", *log, sep="\n  "); sys.exit(1)
-    data = {"asOf": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "prices": p, "signals": s,
-            "meta": {"pricesOk": np_, "pricesTotal": len(CFG["companies"]), "newsOk": nn,
+    if mode == "prices":
+        s, nn, nt = prev.get("signals", {}), pm.get("newsOk", 0), pm.get("tradeOk", 0)
+        if np_ == 0:
+            print("PRICES FAILED:", *log, sep="\n  "); sys.exit(1)
+        sig_at = prev.get("signalsAsOf", prev.get("asOf", now))
+    else:
+        s, nn = news(prev.get("signals", {}))
+        s, nt = trade(s)
+        if np_ + nn + nt == 0:
+            print("ALL SOURCES FAILED:", *log, sep="\n  "); sys.exit(1)
+        sig_at = now
+    data = {"asOf": now, "signalsAsOf": sig_at, "prices": p, "signals": s,
+            "meta": {"mode": mode, "pricesOk": np_, "pricesTotal": len(CFG["companies"]), "newsOk": nn,
                      "newsTotal": len(CFG["gdelt"]), "tradeOk": nt, "errors": log[:40]}}
     tmp = OUT + ".tmp"
     json.dump(data, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     os.replace(tmp, OUT)
-    print(f"prices {np_}/{len(CFG['companies'])} news {nn}/{len(CFG['gdelt'])} trade {nt}; {len(log)} soft errors")
+    print(f"[{mode}] prices {np_}/{len(CFG['companies'])} news {nn}/{len(CFG['gdelt'])} trade {nt}; {len(log)} soft errors")
     for l in log: print("  -", l)
 
 if __name__ == "__main__":
