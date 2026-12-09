@@ -11,7 +11,7 @@ OUT = os.environ.get("OUT", os.path.join(ROOT, "data.json"))
 YAHOO = os.environ.get("YAHOO_BASE", "https://query1.finance.yahoo.com")
 GDELT = os.environ.get("GDELT_BASE", "https://api.gdeltproject.org")
 COMTRADE = os.environ.get("COMTRADE_BASE", "https://comtradeapi.un.org")
-SLEEP = float(os.environ.get("GDELT_SLEEP", "8"))
+SLEEP = float(os.environ.get("GDELT_SLEEP", "6"))
 UA = {"User-Agent": "Mozilla/5.0 (ShortageAlpha data refresh; github actions)"}
 log = []
 
@@ -56,10 +56,13 @@ def prices(prev):
             log.append(f"price {c['s']}: {type(e).__name__}")
     return out, ok
 
+BUDGET = float(os.environ.get("NEWS_BUDGET", "420"))   # seconds the news step may use in total
+DEADLINE = time.time() + BUDGET
+
 def one_news(q):
     u = f"{GDELT}/api/v2/doc/doc?query={urllib.parse.quote(q)}&mode=timelinevol&timespan=120d&format=json"
-    # GDELT answers rate limits with HTTP 429 or a plain-text body (JSON decode fails): retry slowly
-    for i in range(3):
+    # GDELT answers rate limits with HTTP 429 or a plain-text body (JSON decode fails): retry once, slowly
+    for i in range(2):
         try:
             j = get(u, tries=1)
             v = [p["value"] for p in j["timeline"][0]["data"]]
@@ -68,23 +71,27 @@ def one_news(q):
             return pct(sum(rec) / len(rec), sum(base) / len(base))
         except (urllib.error.HTTPError, ValueError, KeyError, IndexError) as e:
             err = e
-            time.sleep(SLEEP * 2 * (i + 1))
+            if i == 0: time.sleep(SLEEP * 1.5)
     raise err
 
 def news(prev):
     out, ok, todo = dict(prev), 0, list(CFG["gdelt"].items())
-    for rnd in (1, 2):                       # 2nd pass retries only what failed, after a cooldown
+    for rnd in (1, 2):                       # 2nd pass retries only what failed, if time remains
         failed = []
         for comp, q in todo:
+            if time.time() > DEADLINE:
+                failed.append((comp, q)); continue
             try:
                 out[comp] = {**out.get(comp, {}), "news": one_news(q)}; ok += 1
             except Exception as e:
-                failed.append((comp, q)); err = f"news {comp}: {type(e).__name__}"
-                if rnd == 2: log.append(err)
+                failed.append((comp, q))
+                if rnd == 2: log.append(f"news {comp}: {type(e).__name__}")
             time.sleep(SLEEP)
         todo = failed
-        if not todo: break
-        time.sleep(SLEEP * 4)
+        if not todo or time.time() > DEADLINE: break
+        time.sleep(SLEEP * 3)
+    for comp, q in todo:
+        if not any(f"news {comp}:" in l for l in log): log.append(f"news {comp}: skipped, time budget")
     return out, ok
 
 def trade(sig):
