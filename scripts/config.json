@@ -1,0 +1,229 @@
+{
+ "hs": {
+  "mag": [
+   "850511"
+  ],
+  "trf": [
+   "850423"
+  ],
+  "mem": [
+   "854232"
+  ],
+  "cell": [
+   "854142",
+   "854143"
+  ],
+  "gra": [
+   "380110"
+  ],
+  "sep": [
+   "850790"
+  ],
+  "igbt": [
+   "854129"
+  ]
+ },
+ "hsQuality": {
+  "mag": "good",
+  "trf": "fair",
+  "mem": "good",
+  "cell": "fair",
+  "gra": "fair",
+  "sep": "poor",
+  "igbt": "fair"
+ },
+ "gdelt": {
+  "mag": "(\"rare earth magnet\" OR \"rare-earth magnets\" OR NdFeB) India",
+  "trf": "(\"power transformer\" OR \"transformer shortage\" OR \"transformer lead time\") India",
+  "mem": "(\"HBM\" OR \"DRAM shortage\" OR \"memory chip shortage\")",
+  "cell": "(\"solar cell\" OR \"solar cells\") ALMM India",
+  "glass": "(\"solar glass\") India",
+  "gra": "(\"graphite anode\" OR \"anode material\") India",
+  "lfp": "(\"LFP cathode\" OR \"lithium iron phosphate\") India",
+  "salt": "(LiPF6 OR \"electrolyte salt\")",
+  "sep": "(\"battery separator\" OR \"separator film\") India",
+  "igbt": "(IGBT OR \"power module\") India",
+  "sic": "(\"silicon carbide\") India",
+  "cast": "(\"titanium casting\" OR superalloy OR \"engine castings\") India",
+  "spc": "(\"space-qualified\" OR \"satellite components\") India",
+  "rf": "(\"T/R module\" OR \"RF module\" OR \"radar\") India defence",
+  "cool": "(\"liquid cooling\") \"data centre\" India"
+ },
+ "companies": [
+  {
+   "s": "CGPOWER",
+   "y": "CGPOWER.NS"
+  },
+  {
+   "s": "POWERINDIA",
+   "y": "POWERINDIA.NS"
+  },
+  {
+   "s": "ENRIN",
+   "y": "ENRIN.NS"
+  },
+  {
+   "s": "GVT&D",
+   "y": "GVT&D.NS"
+  },
+  {
+   "s": "TARIL",
+   "y": "TARIL.NS"
+  },
+  {
+   "s": "SHILCHAR",
+   "y": "SHILCHAR.NS"
+  },
+  {
+   "s": "VOLTAMP",
+   "y": "VOLTAMP.NS"
+  },
+  {
+   "s": "PREMIERENE",
+   "y": "PREMIERENE.NS"
+  },
+  {
+   "s": "WAAREEENER",
+   "y": "WAAREEENER.NS"
+  },
+  {
+   "s": "EMMVEE",
+   "y": "EMMVEE.NS"
+  },
+  {
+   "s": "VIKRAMSOLR",
+   "y": "VIKRAMSOLR.NS"
+  },
+  {
+   "s": "WEBELSOLAR",
+   "y": "WEBELSOLAR.NS"
+  },
+  {
+   "s": "BORORENEW",
+   "y": "BORORENEW.NS"
+  },
+  {
+   "s": "HEG",
+   "y": "HEG.NS"
+  },
+  {
+   "s": "HSCL",
+   "y": "HSCL.NS"
+  },
+  {
+   "s": "NEOGEN",
+   "y": "NEOGEN.NS"
+  },
+  {
+   "s": "FLUOROCHEM",
+   "y": "FLUOROCHEM.NS"
+  },
+  {
+   "s": "ACUTAAS",
+   "y": "ACUTAAS.NS"
+  },
+  {
+   "s": "TCPLPACK",
+   "y": "TCPLPACK.NS"
+  },
+  {
+   "s": "SONACOMS",
+   "y": "SONACOMS.NS"
+  },
+  {
+   "s": "UNOMINDA",
+   "y": "UNOMINDA.NS"
+  },
+  {
+   "s": "COALINDIA",
+   "y": "COALINDIA.NS"
+  },
+  {
+   "s": "20MICRONS",
+   "y": "20MICRONS.NS"
+  },
+  {
+   "s": "ARE&M",
+   "y": "ARE&M.NS"
+  },
+  {
+   "s": "EXIDEIND",
+   "y": "EXIDEIND.NS"
+  },
+  {
+   "s": "KAYNES",
+   "y": "KAYNES.NS"
+  },
+  {
+   "s": "NETWEB",
+   "y": "NETWEB.NS"
+  },
+  {
+   "s": "CDIL",
+   "y": "CDIL.NS"
+  },
+  {
+   "s": "RIRPOWER",
+   "y": "RIRPOWER.NS"
+  },
+  {
+   "s": "PTCIL",
+   "y": "PTCIL.NS"
+  },
+  {
+   "s": "MIDHANI",
+   "y": "MIDHANI.NS"
+  },
+  {
+   "s": "AZAD",
+   "y": "AZAD.NS"
+  },
+  {
+   "s": "MTARTECH",
+   "y": "MTARTECH.NS"
+  },
+  {
+   "s": "BHARATFORG",
+   "y": "BHARATFORG.NS"
+  },
+  {
+   "s": "DATAPATTNS",
+   "y": "DATAPATTNS.NS"
+  },
+  {
+   "s": "ASTRAMICRO",
+   "y": "ASTRAMICRO.NS"
+  },
+  {
+   "s": "APOLLO",
+   "y": "APOLLO.NS"
+  },
+  {
+   "s": "CENTUM",
+   "y": "CENTUM.NS"
+  },
+  {
+   "s": "PARAS",
+   "y": "PARAS.NS"
+  },
+  {
+   "s": "DCXINDIA",
+   "y": "DCXINDIA.NS"
+  },
+  {
+   "s": "AEROFLEX",
+   "y": "AEROFLEX.NS"
+  },
+  {
+   "s": "BLUESTARCO",
+   "y": "BLUESTARCO.NS"
+  }
+ ],
+ "amfi": {
+  "asOf": "2026-08-01",
+  "largeMinCr": 106000,
+  "midMinCr": 33664,
+  "smallMinCr": 12176,
+  "note": "AMFI list effective 1 Aug 2026; update twice a year (Jan-Feb, Jul-Aug)"
+ }
+}

@@ -1,0 +1,26 @@
+name: Refresh data
+on:
+  schedule:
+    - cron: "30 11 * * 1-5"   # 17:00 IST, weekdays (after NSE close)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Fetch data
+        env:
+          COMTRADE_KEY: ${{ secrets.COMTRADE_KEY }}
+        run: python scripts/update.py
+      - name: Commit if changed
+        run: |
+          git config user.name "shortage-alpha-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || (git commit -m "data: refresh $(date -u +%F)" && git push)

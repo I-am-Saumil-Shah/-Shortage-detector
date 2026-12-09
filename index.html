@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortage Alpha</title>
+<meta name="claude:search" content="Shortage Alpha is a compact research dashboard that charts shortage scores of industrial components such as rare-earth magnets, power transformers, memory chips and solar cells, with a scenario path to 2028. Filter by theme, geography and threshold, read a shortage board, and screen Indian listed companies that make or buy each component. It looks like a stark black-on-white developer-style dashboard with monospaced labels and hairline cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: terse analyst dashboard — numbers first, no hand-holding.
+   IDEA: a deployment-console style status board for supply shortages.
+   PICTURE: the multi-line shortage index chart, flanked by the board and the company screener.
+   COLOUR and TYPE: ink #171717 on #fafafa, hairline #ebebeb, link #0070f3; Geist + Geist Mono labels (user's design file).
+   LAYOUT: sticky toolbar → KPI strip → chart + board left, company screener right; one screen on desktop. */
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#0a0a0a);--cv:light-dark(#ffffff,#111111);--cv2:light-dark(#f5f5f5,#1a1a1a);--ink:light-dark(#171717,#ededed);--body:light-dark(#4d4d4d,#a1a1a1);--mute:light-dark(#888888,#7a7a7a);--hl:light-dark(#ebebeb,#262626);--hls:light-dark(#a1a1a1,#454545);--link:light-dark(#0070f3,#3291ff);--inv:light-dark(#ffffff,#0a0a0a);
+--sh:inset 0 0 0 1px light-dark(#00000014,#ffffff14),0 1px 1px light-dark(#00000005,#0000),0 2px 2px light-dark(#0000000a,#0000);--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px Geist,Inter,system-ui,sans-serif;letter-spacing:-.28px;overflow-x:clip}
+::selection{background:var(--ink);color:var(--bg)}
+h1,h2,h3{font-weight:600;margin:0}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+.mono{font:12px/16px var(--mono);letter-spacing:0;color:var(--mute);text-transform:uppercase}
+.card{background:var(--cv);border-radius:8px;box-shadow:var(--sh)}
+.btn{height:32px;padding:0 10px;border:0;border-radius:6px;background:var(--cv);box-shadow:inset 0 0 0 1px var(--hl);cursor:pointer;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--cv2)}.btn.pri{background:var(--ink);color:var(--inv);box-shadow:none}
+.seg{display:inline-flex;border-radius:6px;box-shadow:inset 0 0 0 1px var(--hl);padding:2px;gap:2px;background:var(--cv)}
+.seg button{height:28px;padding:0 10px;border:0;border-radius:4px;background:none;cursor:pointer;font-weight:500;color:var(--body)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--inv)}
+.seg button i{font:11px var(--mono);font-style:normal;opacity:.6;margin-left:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--hl)}.stack td{display:flow-root;border:0!important;padding:2px 0!important;padding-inline-start:7.5em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font:11px/18px var(--mono);color:var(--mute);text-transform:uppercase}.stack td:empty{display:none}}
+.pill.ek{background:var(--link);color:#fff}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.tb{position:sticky;top:0;z-index:30;background:var(--cv);box-shadow:inset 0 -1px 0 var(--hl)}
+.tb .in{max-width:1600px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px;min-height:56px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.4px;margin-right:auto}
+.logo i{width:18px;height:18px;background:var(--ink);clip-path:polygon(50% 8%,96% 92%,4% 92%)}
+.badge{font:11px/16px var(--mono);padding:2px 8px;border-radius:99px;background:var(--cv2);color:var(--body);letter-spacing:0}
+.pop{position:relative}
+.menu{position:absolute;top:38px;left:0;z-index:40;min-width:260px;max-height:70vh;overflow:auto;padding:6px;box-shadow:var(--sh),0 8px 16px -4px #0000001a,0 24px 32px -8px #0000000f}
+.menu[hidden]{display:none}
+.menu label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer}
+.menu label:hover{background:var(--cv2)}
+.menu input{accent-color:var(--ink);width:15px;height:15px;flex:none}
+.menu .r{margin-left:auto;font:12px var(--mono);color:var(--mute);letter-spacing:0}
+.thr{display:flex;align-items:center;gap:8px}
+.thr input{width:56px;height:28px;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px var(--hl);background:var(--cv);color:var(--ink);padding:0 6px;font:500 13px var(--mono);text-align:center}
+.thr input:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+@media(max-width:760px){.logo{width:100%}.thr input{width:48px}}
+</style>
+<header class="tb"><div class="in">
+ <div class="logo"><i></i>Shortage Alpha <span class="badge">illustrative index</span> <span class="badge" id="stamp" title="Prices and news/trade signals refresh automatically; the shortage index itself is hand-calibrated">prices: static</span></div>
+ <div class="pop"><button class="btn" id="thbtn" aria-haspopup="true" aria-expanded="false"></button><div class="menu card" id="thmenu" hidden></div></div>
+ <div class="seg" id="geo" role="group" aria-label="Geography"><button data-g="india">India</button><button data-g="global">Global</button></div>
+ <div class="thr" role="group" aria-label="Short score range"><span class="mono">Short</span><input type="number" id="smin" min="30" max="100" step="5" inputmode="numeric" aria-label="Minimum short score"><span class="mono">to</span><input type="number" id="smax" min="30" max="100" step="5" inputmode="numeric" aria-label="Maximum short score"></div>
+ <div class="seg" id="view" role="group" aria-label="Detail"><button data-v="simple">Simple</button><button data-v="analyst">Analyst</button></div>
+ <button class="btn" id="reset">Reset</button>
+</div></header>
+
+<style>
+.main{max-width:1600px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;align-items:start}
+.col{display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr))}
+.kpi{all:unset;box-sizing:border-box;padding:12px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px;border-left:1px solid var(--hl)}
+.kpi:first-child{border:0;cursor:default}
+.kpi:not(:first-child):hover{background:var(--cv2)}.kpi:focus-visible{outline:2px solid var(--link)}
+.kpi b{font-size:24px;line-height:32px;letter-spacing:-.96px;font-weight:600}
+.tight{font-size:14px;line-height:20px;font-weight:500}.tight span{color:var(--mute);font-weight:400}
+@media(max-width:1100px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:first-child{grid-column:1/-1}.kpi:nth-child(2),.kpi:nth-child(4){border-left:0}.kpi{border-top:1px solid var(--hl)}.kpi:first-child{border-top:0}}
+</style>
+<main class="main">
+<div class="col">
+ <section class="card kpis" id="kpis" aria-label="Summary"></section>
+<style>.sigsel{height:28px;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px var(--hl);background:var(--cv);padding:0 8px;font-size:13px;font-weight:500;color:var(--ink);max-width:100%}.sigsel:focus-visible{outline:2px solid var(--link)}</style>
+
+
+<style>
+.ch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px 0}
+.ch .mono{margin-right:4px}
+.lchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 2px 0 8px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--hl);font-size:13px}
+.lchip i{width:10px;height:2px;border-radius:1px}
+.lchip b{font:500 12px var(--mono);letter-spacing:0}
+.lchip button{border:0;background:none;cursor:pointer;width:22px;height:22px;border-radius:99px;color:var(--mute)}
+.lchip button:hover{background:var(--cv2);color:var(--ink)}
+.fig{position:relative;height:clamp(240px,30vw,320px)}
+#chart{position:absolute;inset:0}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 12px 10px;font:11px/16px var(--mono);color:var(--mute);letter-spacing:0}
+.key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.key .ln{width:16px;height:0;border-top:1.5px solid var(--mute);border-radius:0;vertical-align:middle}.key .ln.d{border-top-style:dashed}
+.push{margin-left:auto}
+</style>
+ <section class="card" aria-labelledby="cht">
+  <div class="ch"><span class="mono" id="cht">Shortage index</span><select class="sigsel" id="sigsel" aria-label="Signal filter: filters chart, board and companies"></select><span id="lines" style="display:contents"></span>
+   <div class="pop push"><button class="btn" id="addbtn" aria-haspopup="true" aria-expanded="false">+ Line</button><div class="menu card" id="addmenu" hidden style="left:auto;right:0"></div></div></div>
+  <div class="fig" id="figbox" role="img" aria-label="Shortage index chart"><div id="chart"></div></div>
+  <div class="key"><span><i class="ln"></i>Observed</span><span><i class="ln d"></i>Path to Dec-28</span><span id="bandkey" style="display:contents"></span><span class="push" id="pickmsg" aria-live="polite"></span></div>
+ </section>
+
+<style>
+.tw{max-height:420px;overflow:auto}
+.sb{all:unset;font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}th .sb{font-size:11px;font-family:var(--mono)}.sb:hover{color:var(--ink)}.sb:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:3px}.sb i{font-style:normal;opacity:.45;font-size:12px;line-height:1}.sb[data-on]{color:var(--ink)}.sb[data-on] i{opacity:1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:var(--cv);text-align:left;font:11px/16px var(--mono);letter-spacing:0;text-transform:uppercase;color:var(--mute);font-weight:400;padding:8px;box-shadow:inset 0 -1px 0 var(--hl);white-space:nowrap;z-index:1}
+td{padding:7px 8px;border-bottom:1px solid var(--hl);vertical-align:middle}
+tr:hover td{background:var(--cv2)}
+.n{text-align:right;white-space:nowrap;font:13px var(--mono);letter-spacing:0}
+.sev{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sev i{width:8px;height:8px;border-radius:2px}
+.lnk{background:none;border:0;padding:0;cursor:pointer;text-align:left;font-weight:500;color:var(--ink)}
+.lnk:hover{text-decoration:underline}
+.tbtn{height:24px;padding:0 8px;border:0;border-radius:4px;box-shadow:inset 0 0 0 1px var(--hl);background:var(--cv);cursor:pointer;font-size:12px;white-space:nowrap}
+.tbtn:hover{background:var(--cv2)}.tbtn[aria-pressed=true]{background:var(--ink);color:var(--inv);box-shadow:none}
+.an{display:none}.analyst .an{display:table-cell}.analyst .si{display:none}
+@media(max-width:600px){.analyst td.an{display:flow-root}.tw{max-height:none}}
+.drv{color:var(--body);max-width:360px}
+</style>
+ <section class="card" aria-labelledby="bt">
+  <div class="ch" style="padding-bottom:8px"><span class="mono" id="bt">Shortage board</span><span class="mono push" id="boardsub"></span></div>
+  <div class="tw"><table class="stack" id="board"><thead><tr><th data-th="comp"><button class="sb" data-s="comp">Component<i></i></button></th><th class="n" data-th="score"><button class="sb" data-s="score">Score<i></i></button></th><th data-th="status"><button class="sb" data-s="status">Status<i></i></button></th><th class="si">Driver</th><th class="n an">IN</th><th class="n an">GL</th><th class="n an">Δ6M</th><th class="n an">Dec-28</th><th class="n an">Conf</th><th class="an">Driver</th><th>Cos</th><th>Chart</th></tr></thead><tbody></tbody></table></div>
+ </section>
+
+<style>
+.foot{display:flex;flex-wrap:wrap;gap:4px 16px;font:11px/16px var(--mono);color:var(--mute);letter-spacing:0;padding:0 4px}
+.foot details summary{cursor:pointer;color:var(--body)}
+.foot details p{font:13px/20px Geist,sans-serif;color:var(--body);letter-spacing:-.2px;max-width:760px;margin:8px 0 0}
+</style>
+ <div class="foot">
+  <span>Index: hand-calibrated to cited events · not measured data</span><span>Financials, valuation, pledge not screened</span><span>Not investment advice</span>
+  <details><summary>Method</summary><p>Score 0–100 = demand vs qualified supply, import dependence, concentration, lead times. Early signal = score 35–59 and rising (path ≥ 3 higher by Dec-27, or up ≥ 3 in 6 months and not falling after). Parts scoring below 30 (adequate) are hidden. Bands: 30–49 watch, 50–69 tightening, 70–84 high risk, 85+ critical. Path to Dec-28 reflects announced capacity. Link strength = component score × role weight (makes 1.0, building 0.6, alternative 0.45). "Cited" links carry an opened source; "verify" links are reported and need filing checks. Market cap: Large = AMFI top 100 (≥ ₹1.06 lakh cr), Mid = 101–250 (≥ ₹33,664 cr), Small = 251–500 (≥ ₹12,176 cr), Micro = 501+ (not an AMFI class; Nifty Microcap 250 convention). Source: AMFI list effective 1 Aug 2026, six-month average to 30 Jun 2026; the next list is due Jan–Feb 2027. Companies with no mcap shown sit outside the top 750 and count as Micro. Phase 2 replaces the index with DGCI&amp;S import data, ALMM/PLI capacity and lead times.</p></details>
+ </div>
+</div>
+
+<style>
+.co{position:sticky;top:72px;display:flex;flex-direction:column;max-height:calc(100vh - 88px)}
+.cohd{padding:10px 12px;display:grid;gap:8px;box-shadow:inset 0 -1px 0 var(--hl)}
+.tabs{display:flex;gap:2px}
+.tabs button{height:30px;padding:0 10px;border:0;border-radius:6px;background:none;cursor:pointer;font-weight:500;color:var(--body)}
+.tabs button[aria-selected=true]{background:var(--cv2);color:var(--ink)}
+.tabs button span{font:12px var(--mono);color:var(--mute);margin-left:4px}
+.frow{display:flex;gap:6px;flex-wrap:wrap}
+.frow input[type=search],.frow select{height:32px;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px var(--hl);background:var(--cv);padding:0 10px;flex:1 1 140px;font-size:14px}
+.tg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--body);cursor:pointer}
+.tg input{accent-color:var(--ink);width:15px;height:15px}
+.fnote{font-size:12px;color:var(--body);display:flex;gap:8px;align-items:center}
+.list{overflow:auto;flex:1}
+.row{padding:10px 12px;border-bottom:1px solid var(--hl);display:grid;gap:4px}
+.row:hover{background:var(--cv2)}
+.r1{display:flex;align-items:baseline;gap:8px}
+.r1 h3{font-size:14px;font-weight:600;letter-spacing:-.28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r1 .sym{font:12px var(--mono);color:var(--mute);letter-spacing:0}
+.r1 .st{margin-left:auto;font:12px var(--mono);letter-spacing:0;white-space:nowrap}
+.bar{width:48px;height:4px;border-radius:2px;background:var(--hl);display:inline-block;vertical-align:middle;margin-right:6px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ink)}
+.r2{font-size:13px;color:var(--body)}
+.r3{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px}
+.pill{font:11px/18px var(--mono);letter-spacing:0;padding:0 6px;border-radius:99px;background:var(--cv2);color:var(--body);white-space:nowrap}
+.pill.mk{background:var(--ink);color:var(--inv)}
+.r3 .lnk{font-weight:400;font-size:12px;color:var(--link)}
+.r3 a{margin-left:auto}
+.empty{padding:24px 16px;color:var(--mute);font-size:13px}
+.more{margin:10px 12px}
+@media(max-width:1100px){.co{position:static;max-height:none}.list{max-height:640px}}
+</style>
+<aside class="card co" aria-labelledby="cot">
+ <div class="cohd">
+  <div style="display:flex;align-items:center;gap:8px"><span class="mono" id="cot">Companies</span><div class="tabs push" role="tablist"><button role="tab" data-tab="ben" aria-selected="true">Beneficiaries<span id="nb"></span></button><button role="tab" data-tab="hurt" aria-selected="false">Hurt<span id="nh"></span></button></div></div>
+  <div class="frow" id="cofilters"><input type="search" id="q" placeholder="Name or NSE code" aria-label="Search companies"><select id="comp" aria-label="Component"></select></div>
+  <div class="frow" style="align-items:center;gap:10px" id="cotoggles">
+   <div class="seg" id="role" role="group" aria-label="Role"><button data-r="">All</button><button data-r="make">Makes</button><button data-r="build">Building</button></div>
+   <label class="tg"><input type="checkbox" id="srcf">Cited</label><label class="tg" title="Include companies linked to parts outside the short range"><input type="checkbox" id="allp">All parts</label>
+  </div>
+  <div class="seg" id="capseg" role="group" aria-label="Market cap"></div>
+  <div id="fnote"></div>
+ </div>
+ <div class="list" id="list"></div>
+</aside>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:#0000004d;z-index:49;opacity:0;pointer-events:none;transition:opacity .2s}.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(460px,100%);background:var(--cv);box-shadow:var(--sh),0 24px 32px -8px #00000026;padding:20px;overflow:auto;transform:translateX(105%);transition:transform .2s;z-index:50;visibility:hidden}
+.drawer.on{transform:none;visibility:visible}
+.drawer .x{position:absolute;top:14px;right:14px;width:32px;height:32px;justify-content:center}
+.drawer h2{font-size:20px;line-height:28px;letter-spacing:-.6px;padding-right:44px}
+.df{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0;border-radius:8px;box-shadow:inset 0 0 0 1px var(--hl)}
+.df div{padding:10px;border-left:1px solid var(--hl)}.df div:first-child{border:0}
+.df b{display:block;font-size:20px;line-height:28px;letter-spacing:-.6px}
+.ev{border-left:2px solid var(--hl);padding:2px 0 2px 10px;margin:8px 0;font-size:13px}
+.ev time{display:block}
+.dacts{display:flex;gap:8px;margin:12px 0}
+.drawer h3{font-size:14px;margin-top:16px}
+.drawer ul{padding-left:18px;margin:6px 0;font-size:13px}
+@media(max-width:420px){.df{grid-template-columns:repeat(2,minmax(0,1fr))}.df div:nth-child(3){border-left:0}.df div:nth-child(n+3){border-top:1px solid var(--hl)}}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle"><button class="btn x" id="dx" aria-label="Close">✕</button><div id="dbody"></div></aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script>
+{
+const THEMES=["Aerospace & Defence","Space","EV","Battery","Renewable Energy","Semiconductors","Power & Grid","Data Centres & AI"];
+const S={
+ tcpl:{t:"TCPL Packaging board filing (BSE, 11 Aug 2026): ₹125 cr battery separator-film plant, 70M sqm",u:"https://www.bseindia.com/xml-data/corpfiling/AttachHis/6816e2ba-1748-47a4-8f33-7acaabbd25ee.pdf"},
+ cost:{t:"CXOToday: Indian battery-material makers face 18–61% cost gap; China ~85% of separators",u:"https://cxotoday.com/media-coverage/indian-battery-component-makers-face-up-to-60-cost-gap-with-global-imports-study-by-national-labs-and-industry-finds/"},
+ midh:{t:"Sovrenn: MIDHANI Q4 FY26 concall (titanium ~700 t, single-crystal blade alloy, AMCA)",u:"https://www.sovrenn.com/knowledge/mishra-dhatu-nigam-midhani-concall-summary-key-highlights-and-q4-fy-26-results"},
+ ptc:{t:"Machine Maker: PTC's Aerolloy signs Airbus titanium-casting agreement",u:"https://themachinemaker.com/?p=108849"},
+ repm:{t:"Business Today (20 Nov 2026): LoIs to Coal India, ReNew, Prozeal Green, Midwest Energy under ₹7,280 cr REPM scheme",u:"https://www.businesstoday.in/india/story/govt-moves-to-curb-dependence-on-china-for-rare-earth-magnets-picks-four-firms-to-unearth-domestic-potential-568721-2026-11-20"},
+ bids:{t:"DSIJ: 20 bidders for the rare-earth magnet scheme",u:"https://www.bajajbroking.in/share-market-news/20-companies-bid-for-indias-rare-earth-magnet-scheme-ev-and-defence-supply-chains-in-focus"},
+ bm:{t:"Trade Brains: listed battery-material makers (GFL, Himadri, Neogen, Acutaas) with FY26 concall data",u:"https://tradebrains.in/top-5-stocks-supplying-critical-battery-materials-for-indias-ev-revolution/"},
+ hit:{t:"GreenTech Lead: Hitachi Energy ~₹2,000 cr and Siemens Energy India ~₹2,060 cr transformer capacity",u:"https://greentechlead.com/?p=56421"},
+ gv:{t:"GreenTech Lead: GE Vernova T&D wins ₹701 cr POWERGRID transformer package",u:"https://greentechlead.com/power/transformer-orders-in-2026-ge-vernova-hitachi-energy-and-hd-hyundai-electric-capture-power-demand-55939"},
+ kay:{t:"Machine Maker: Kaynes Semicon ships 900 intelligent power modules",u:"https://themachinemaker.com/?p=87686"},
+ cdil:{t:"iTech Guides: Infineon–CDIL back-end power-device arrangement (Mohali)",u:"https://www.itechguides.com/?p=664526"},
+ ent:{t:"Entrepreneur India: CDIL has made SiC devices in India for three years",u:"https://india.entrepreneur.com/en-in/technology/silicon-carbide-chips-the-next-giant-step-in-indias/484872"},
+ aero:{t:"Trade Brains: Aeroflex builds CDU skid assemblies for Vertiv India",u:"https://tradebrains.in/?p=150505"},
+ bs:{t:"Trade Brains: Blue Star investing in next-generation liquid cooling",u:"https://tradebrains.in/3-stocks-set-to-benefit-from-23500-cr-data-centre-cooling-investment-in-india/"},
+ vert:{t:"Vertiv: India's first direct-to-chip liquid-cooling deployment, 30 MW (Oct 2026)",u:"https://www.vertiv.com/en-in/about/news-and-events/news-releases/2026/vertiv-delivers-indias-first-high-density-liquid-cooling-data-center-deployment-for-capitaland-india-trust-enabling-30-mw-of-ai-ready-capacity/"},
+ emm:{t:"Emmvee: 2.94 GW cell capacity at 31 Mar 2026; on ALMM List-II",u:"https://emmvee.com/how-emmvees-10-3-gw-module-and-2-94-gw-cell-capacity-fuels-indias-solar-ambitions/"},
+ vik:{t:"pv magazine India: Vikram Solar to commission 9 GW of cells by Dec 2026",u:"https://www.pv-magazine-india.com/2026/06/16/vikram-solar-to-commission-9-gw-pv-cell-manufacturing-capacity-by-december-2026/"},
+
+ cw:{t:"CareEdge via Autocar Pro: China's April 2025 curbs; India imported ~90% of rare-earth magnets from China",u:"https://www.autocarpro.in/news/chinas-export-controls-on-rare-earth-elements-disrupt-indian-automotive-production-126956"},
+ aj:{t:"Al Jazeera: Bajaj Chetak output nearly halved (Jul 2025); China promised easing (Aug 2025)",u:"https://www.aljazeera.com/economy/2025/8/28/how-rare-earth-shortages-are-stalling-indias-burgeoning-ev-sector"},
+ pl:{t:"Powerline (Transtech 2026): transformer & reactor lead times 18–24 months",u:"https://powerline.net.in/transtech-india-2026/planning-procurement-managing-supply-constraints-and-rising-material-costs-12788834"},
+ cr:{t:"Saur Energy / Crisil (Dec 2026): capacity, not demand, limits transformer volume growth",u:"https://www.saurenergy.com/solar-energy-news/transformer-capacity-constraints-limit-vol-growth-to-12-13-despite-strong-demand-crisil-12859497"},
+ nw:{t:"Network World: SK Hynix says HBM, DRAM, NAND capacity essentially sold out for 2026",u:"https://www.networkworld.com/article/4113772/samsung-warns-of-memory-shortages-driving-industry-wide-price-surge-in-2026.html"},
+ dl:{t:"Deloitte via GamesBeat: new memory supply not expected before 2029–2030",u:"https://gamesbeat.com/ramageddon-why-the-memory-chip-crisis-is-worse-than-expected-lasting-to-2029-or-2030-deloitte/"},
+ pv:{t:"pv magazine / Mercom: ~35.5 GW ALMM-II cell capacity vs ~225.5 GW ALMM-I module capacity",u:"https://www.pv-magazine.com/2026/09/25/india-added-50-6-gw-of-solar-module-and-9-7-gw-of-cell-manufacturing-capacity-in-1h-2026-says-mercom/"},
+ dte:{t:"Down To Earth: ALMM List-II applies to projects commissioned from 1 June 2026",u:"https://www.downtoearth.org.in/energy/indias-solar-ambitions-face-a-factory-floor-test-rollout-of-new-rules-sparks-industry-concerns-over-domestic-cell-shortage-stranded-investments"},
+ gr:{t:"pv magazine India: China's export controls on graphite anode materials from 8 Nov 2025",u:"https://www.pv-magazine-india.com/?p=13176"},
+ ev:{t:"EVreporter: China controls ~99% of graphite anode and 80%+ of cathode manufacturing",u:"https://evreporter.com/chinas-battery-material-and-equipment-export-contorls-what-it-means-for-india/"},
+ ow:{t:"Oliver Wyman 2026: castings, forgings and advanced-material shortages constrain engines",u:"https://www.oliverwyman.com/en/insights/aviation-engine-availaibility-bottlenecks/"},
+ bcg:{t:"BCG: castings and forgings an acute aerospace pain point",u:"https://www.bcg.com/publications/2024/fixing-aerospaces-supply-chain-for-casting-and-forging"},
+ cg:{t:"GreenTechLead: CG Power won ~₹444 crore POWERGRID transformer contract (Sep 2026)",u:"https://greentechlead.com/?p=56421"},
+ tr:{t:"DataM Intelligence: TARIL order book ~US$760 million (Q2 FY27)",u:"https://www.datamintelligence.com/news/transformers-and-rectifiers-india-q2-fy27-order-book-analysis"},
+ pe:{t:"PV Tech: Premier Energies among first companies on ALMM List-II for cells",u:"https://www.pv-tech.org/indias-new-solar-cell-almm-list-contains-13gw-capacity-across-six-manufacturers/"},
+ tacc:{t:"pv magazine: TACC investing in graphite-anode materials (Oct 2025)",u:"https://www.pv-magazine.com/2025/10/20/chinas-battery-export-curbs-could-reshape-global-supply-dynamics"}
+};
+/* Anchors: [YY-MM, score]. History to 26-12, scenario path to 28-12. Illustrative, calibrated to the events cited. */
+const C=[
+ {id:"mag",n:"Rare-earth magnets (NdFeB)",th:["EV","Aerospace & Defence","Renewable Energy"],conf:70,d:"China export licensing since Apr 2025; India imports most magnets from China",
+  in:[["22-01",42],["24-12",50],["25-03",56],["25-05",88],["25-08",86],["25-11",76],["26-06",72],["26-12",70],["27-12",62],["28-12",55]],
+  gl:[["22-01",38],["25-03",48],["25-05",74],["25-11",64],["26-12",60],["28-12",50]],
+  ev:[["Apr 2025","China places export controls on medium and heavy rare earths and magnets","cw"],["Jul 2025","Bajaj Chetak output nearly halved by magnet shortage","aj"],["Aug 2025","China promises to ease curbs for India; licences slow","aj"],["Nov 2026","Government issues LoIs to four bidders under ₹7,280 cr scheme (6,000 MTPA)","repm"]]},
+ {id:"trf",n:"Power transformers (HV)",th:["Power & Grid","Renewable Energy","Data Centres & AI"],conf:75,d:"Grid and renewables build-out; lead times 18–24 months",
+  in:[["22-01",45],["23-12",60],["24-12",72],["25-12",80],["26-12",82],["27-12",78],["28-12",68]],
+  gl:[["22-01",50],["24-12",76],["25-12",82],["26-12",84],["27-12",80],["28-12",72]],
+  ev:[["2026","Transformer and reactor lead times reach 18–24 months","pl"],["Sep 2026","CG Power wins ~₹444 crore POWERGRID transformer order","cg"],["Dec 2026","Crisil: capacity, not demand, limits volume growth","cr"],["2026","Hitachi Energy (~₹2,000 cr) and Siemens Energy India (~₹2,060 cr) add large-transformer capacity","hit"]]},
+ {id:"mem",n:"Memory chips (DRAM / HBM)",th:["Semiconductors","Data Centres & AI"],conf:75,d:"AI servers absorb HBM and DRAM capacity; new fabs years away",
+  in:[["22-01",58],["23-06",18],["24-06",38],["25-06",58],["25-12",84],["26-06",94],["26-12",92],["27-12",85],["28-12",72]],
+  gl:[["22-01",55],["23-06",15],["24-06",35],["25-06",55],["25-12",80],["26-06",92],["26-12",90],["27-12",82],["28-12",68]],
+  ev:[["2026","SK Hynix: 2026 HBM, DRAM and NAND capacity essentially sold out","nw"],["2026","Deloitte: new memory supply not expected until 2029–2030","dl"]]},
+ {id:"cell",n:"Solar cells (domestic, ALMM-II)",th:["Renewable Energy"],conf:70,d:"India-only: mandate needs Indian cells; cell capacity far below module capacity",
+  in:[["22-01",30],["24-12",42],["25-12",64],["26-06",84],["26-12",77],["27-12",60],["28-12",45]],
+  gl:[["22-01",42],["23-06",22],["24-06",14],["26-12",14],["28-12",16]],
+  ev:[["1 Jun 2026","ALMM List-II for cells takes effect","dte"],["Jun 2026","~35.5 GW listed cell capacity vs ~225.5 GW module capacity","pv"]]},
+ {id:"glass",n:"Solar glass",th:["Renewable Energy"],conf:50,d:"Adequate supply; capacity added since 2023",
+  in:[["22-01",55],["23-06",40],["24-06",30],["26-12",28],["28-12",26]],gl:[["22-01",35],["24-01",22],["26-12",20],["28-12",20]],ev:[]},
+ {id:"gra",n:"Graphite anode material",th:["Battery","EV"],conf:55,d:"China controls graphite anode exports from Nov 2025",
+  in:[["22-01",40],["23-10",55],["25-09",57],["25-12",68],["26-12",66],["27-12",58],["28-12",48]],
+  gl:[["22-01",30],["23-10",40],["25-12",42],["26-12",38],["28-12",34]],
+  ev:[["8 Nov 2025","China's export controls on artificial graphite anode materials take effect","gr"],["Apr 2026","Himadri begins commissioning a 200 MTPA anode plant in West Bengal","bm"],["2025","China ~99% of graphite anode manufacturing","ev"]]},
+ {id:"lfp",n:"LFP cathode material",th:["Battery","EV"],conf:50,d:"Global oversupply, but India import-dependent and China curbs LFP technology",
+  in:[["22-01",48],["24-06",42],["25-11",52],["26-12",50],["28-12",42]],gl:[["22-01",60],["23-06",25],["24-06",15],["26-12",15],["28-12",18]],
+  ev:[["8 Nov 2025","China adds cathode materials to export controls","gr"]]},
+ {id:"salt",n:"Electrolyte salt (LiPF6)",th:["Battery"],conf:45,d:"Global prices crashed after 2022; adequate supply",
+  in:[["22-01",70],["23-06",42],["24-06",34],["26-12",34],["28-12",32]],gl:[["22-01",85],["23-06",30],["24-06",15],["26-12",20],["28-12",22]],ev:[]},
+ {id:"sep",n:"Battery separators",th:["Battery","EV"],conf:40,d:"Global overcapacity, but India has little commercial separator output and imports almost all of it",
+  in:[["22-01",50],["24-06",40],["25-12",42],["26-12",46],["27-12",50],["28-12",42]],gl:[["22-01",55],["24-01",20],["26-12",18],["28-12",20]],
+  ev:[["Aug 2026","TCPL Packaging approves ₹125 cr separator-film plant; commercial output targeted Q4 FY28","tcpl"],["2025","China supplied ~85% of separators; Indian plants face 18–61% cost gap","cost"]]},
+ {id:"igbt",n:"IGBT power modules",th:["EV","Power & Grid","Semiconductors"],conf:55,d:"2021–22 crunch has eased; demand steady",
+  in:[["22-01",92],["22-12",84],["23-12",52],["24-12",38],["26-12",42],["28-12",42]],gl:[["22-01",90],["22-12",80],["23-12",45],["24-12",30],["26-12",35],["28-12",36]],ev:[]},
+ {id:"sic",n:"SiC power devices",th:["EV","Semiconductors"],conf:50,d:"Global capacity overbuilt since 2024",
+  in:[["22-01",78],["23-06",60],["24-06",36],["26-12",34],["28-12",32]],gl:[["22-01",75],["23-06",55],["24-06",25],["25-06",20],["26-12",22],["28-12",24]],ev:[]},
+ {id:"cast",n:"Aerospace castings & forgings",th:["Aerospace & Defence","Space"],conf:65,d:"Engine build-up and repair demand outrun qualified foundries",
+  in:[["22-01",50],["23-12",60],["24-12",65],["25-12",68],["26-12",68],["27-12",66],["28-12",62]],
+  gl:[["22-01",55],["23-12",70],["24-12",76],["25-12",78],["26-12",76],["27-12",73],["28-12",68]],
+  ev:[["2024","BCG: castings and forgings an acute pain point","bcg"],["2026","Oliver Wyman: engine output constrained by castings, forgings and materials","ow"]]},
+ {id:"spc",n:"Space-qualified electronics",th:["Space","Aerospace & Defence"],conf:35,d:"Few qualified suppliers; long qualification cycles (low confidence)",
+  in:[["22-01",55],["24-06",60],["26-12",66],["28-12",64]],gl:[["22-01",55],["26-12",60],["28-12",60]],ev:[]},
+ {id:"rf",n:"Radar T/R & RF modules",th:["Aerospace & Defence"],conf:40,d:"Defence indigenisation orders; limited GaN supply (low confidence)",
+  in:[["22-01",50],["24-06",58],["26-12",64],["28-12",62]],gl:[["22-01",50],["26-12",58],["28-12",58]],ev:[]},
+ {id:"cool",n:"Data-centre liquid cooling",th:["Data Centres & AI"],conf:45,d:"AI rack densities force liquid cooling faster than supply scales",
+  in:[["22-01",20],["24-06",40],["25-12",58],["26-12",62],["28-12",58]],gl:[["22-01",25],["24-06",45],["25-12",65],["26-12",70],["28-12",62]],ev:[["Oct 2026","Vertiv delivers India's first direct-to-chip liquid-cooling deployment (30 MW)","vert"]]}
+];
+/* role: make | build | sub | use. src: key in S if cited, else null (reported — verify). */
+const CO=[
+ {n:"CG Power & Industrial Solutions",s:"CGPOWER",r:88,mc:119000,l:[["trf","make","cg"]],w:"Power transformers and switchgear; Sanand chip-packaging plant in commercial production since Jul 2026"},
+ {n:"Hitachi Energy India",s:"POWERINDIA",r:85,mc:122000,l:[["trf","make","hit"]],w:"Large power transformers; ~₹2,000 cr new plant at Karjan, Gujarat"},
+ {n:"Siemens Energy India",s:"ENRIN",r:102,mc:106000,l:[["trf","make","hit"]],w:"Power transformers; approved ~₹2,060 cr for ~30,000 MVA of large-transformer capacity"},
+ {n:"GE Vernova T&D India",s:"GVT&D",r:109,mc:102000,l:[["trf","make","gv"]],w:"Grid equipment; ₹701 cr POWERGRID order for 765/400 kV transformers"},
+ {n:"Transformers & Rectifiers India",s:"TARIL",r:586,mc:8883,l:[["trf","make","tr"]],w:"Power and furnace transformers"},
+ {n:"Shilchar Technologies",s:"SHILCHAR",r:null,mc:null,l:[["trf","make",null]],w:"Power and distribution transformers"},
+ {n:"Voltamp Transformers",s:"VOLTAMP",r:579,mc:9042,l:[["trf","make",null]],w:"Distribution and power transformers"},
+ {n:"Premier Energies",s:"PREMIERENE",r:222,mc:40560,l:[["cell","make","pe"]],w:"Solar cells and modules; on ALMM List-II"},
+ {n:"Waaree Energies",s:"WAAREEENER",r:124,mc:86084,l:[["cell","make",null]],w:"Solar modules; cell capacity in place and expanding"},
+ {n:"Emmvee Photovoltaic Power",s:"EMMVEE",r:384,mc:17008,l:[["cell","make","emm"]],w:"Modules and cells; 2.94 GW cell capacity (Mar 2026), ALMM List-II"},
+ {n:"Vikram Solar",s:"VIKRAMSOLR",r:648,mc:7464,l:[["cell","build","vik"]],w:"Modules; first 9 GW of a 12 GW cell plant due by Dec 2026"},
+ {n:"Websol Energy System",s:"WEBELSOLAR",r:null,mc:null,l:[["cell","make",null]],w:"Solar cells and modules"},
+ {n:"Borosil Renewables",s:"BORORENEW",r:679,mc:6942,l:[["glass","make",null]],w:"Solar glass"},
+ {n:"HEG",s:"HEG",r:527,mc:10864,l:[["gra","build","tacc"]],w:"Graphite electrodes; anode materials via group company TACC (verify structure)"},
+ {n:"Himadri Speciality Chemical",s:"HSCL",r:293,mc:26576,l:[["gra","build","bm"],["lfp","build","bm"]],w:"200 MTPA anode plant commissioning since Apr 2026; LFP cathode Phase-I targeted Q3 FY27"},
+ {n:"Neogen Chemicals",s:"NEOGEN",r:null,mc:null,l:[["salt","build","bm"]],w:"Battery-chemicals arm Neogen Ionics: lithium electrolyte salts and additives; Japan JV; customer qualification ongoing"},
+ {n:"Gujarat Fluorochemicals",s:"FLUOROCHEM",r:230,mc:37942,l:[["salt","build","bm"],["lfp","build","bm"],["gra","build","bm"]],w:"GFCL EV: LiPF6, LFP cathode, PVDF, anode; ~₹2,300 cr battery-materials capex planned in FY27"},
+ {n:"Acutaas Chemicals",s:"ACUTAAS",r:347,mc:19764,l:[["salt","sub","bm"]],w:"Electrolyte additives (VC, FEC), not the salt itself; 5+ battery customers, small revenue"},
+ {n:"TCPL Packaging",s:"TCPLPACK",r:null,mc:null,l:[["sep","build","tcpl"]],w:"Packaging films; new subsidiary for separator films: coating first (70M sqm, ₹125 cr), extrusion later"},
+ {n:"Sona BLW Precision Forgings",s:"SONACOMS",r:248,mc:33742,l:[["mag","use",null],["mag","sub",null]],w:"EV traction motors; rare-earth-free motor development"},
+ {n:"Uno Minda",s:"UNOMINDA",r:166,mc:65406,l:[["mag","use",null]],w:"Auto and EV components incl. motors"},
+ {n:"Coal India",s:"COALINDIA",r:30,mc:274000,l:[["mag","build","repm"]],w:"One of four LoI recipients for sintered magnet capacity (Nov 2026); plant not yet built"},
+ {n:"Prozeal Green Energy",s:"",r:null,mc:null,l:[["mag","build","repm"]],w:"LoI recipient under the magnet scheme (Nov 2026); listing venue and size to verify"},
+ {n:"20 Microns",s:"20MICRONS",r:null,mc:null,l:[["mag","sub","bids"]],w:"Bidder in the magnet scheme; not among reported LoI recipients"},
+ {n:"Amara Raja Energy & Mobility",s:"ARE&M",r:417,mc:15262,l:[["gra","use",null],["lfp","use",null],["sep","use",null]],w:"Batteries; building Li-ion cell capacity"},
+ {n:"Exide Industries",s:"EXIDEIND",r:271,mc:29230,l:[["gra","use",null],["lfp","use",null],["sep","use",null]],w:"Batteries; 12 GWh Li-ion cell plant (SVOLT technology), samples from FY27"},
+ {n:"Kaynes Technology",s:"KAYNES",r:310,mc:24537,l:[["mem","use",null],["igbt","build","kay"]],w:"Electronics manufacturing; OSAT plant; ships intelligent power modules"},
+ {n:"Netweb Technologies",s:"NETWEB",r:336,mc:21068,l:[["mem","use",null],["cool","use",null]],w:"Servers and AI systems; Vertiv cooling partnership"},
+ {n:"Continental Device India (CDIL)",s:"CDIL",r:null,mc:null,l:[["sic","make","ent"],["igbt","build","cdil"]],w:"Power semiconductors at Mohali; SiC devices; Infineon back-end tie-up"},
+ {n:"RIR Power Electronics",s:"RIRPOWER",r:null,mc:null,l:[["sic","build",null]],w:"Announced SiC wafer-fab project in Odisha (verify status)"},
+ {n:"PTC Industries",s:"PTCIL",r:297,mc:25892,l:[["cast","make","ptc"]],w:"Titanium and superalloy castings via Aerolloy; Airbus titanium-casting agreement"},
+ {n:"Mishra Dhatu Nigam (MIDHANI)",s:"MIDHANI",r:681,mc:6939,l:[["cast","make","midh"]],w:"Titanium (~700 t in FY26) and superalloys; single-crystal blade alloy developed; AMCA development work"},
+ {n:"Azad Engineering",s:"AZAD",r:511,mc:11577,l:[["cast","make",null]],w:"Turbine airfoils and precision engine parts"},
+ {n:"MTAR Technologies",s:"MTARTECH",r:423,mc:14937,l:[["cast","make",null]],w:"Precision assemblies for space, defence, nuclear"},
+ {n:"Bharat Forge",s:"BHARATFORG",r:127,mc:84935,l:[["cast","make",null]],w:"Forgings incl. aerospace"},
+ {n:"Data Patterns",s:"DATAPATTNS",r:351,mc:19287,l:[["rf","make",null],["spc","make",null]],w:"Defence and space electronics, radars"},
+ {n:"Astra Microwave Products",s:"ASTRAMICRO",r:542,mc:10460,l:[["rf","make",null],["spc","make",null]],w:"RF/microwave, T/R modules, space payload parts"},
+ {n:"Apollo Micro Systems",s:"APOLLO",r:560,mc:10078,l:[["rf","make",null]],w:"Defence electronics"},
+ {n:"Centum Electronics",s:"CENTUM",r:null,mc:null,l:[["spc","make",null]],w:"Space and defence electronics"},
+ {n:"Paras Defence & Space Technologies",s:"PARAS",r:null,mc:null,l:[["spc","make",null]],w:"Space optics and defence electronics"},
+ {n:"DCX Systems",s:"DCXINDIA",r:null,mc:null,l:[["rf","make",null]],w:"Cable and wire harness for radar and EW (indirect)"},
+ {n:"Aeroflex Industries",s:"AEROFLEX",r:null,mc:null,l:[["cool","make","aero"]],w:"Flexible metal hoses; builds liquid-cooling CDU skids for Vertiv's India projects"},
+ {n:"Blue Star",s:"BLUESTARCO",r:237,mc:36222,l:[["cool","build","bs"]],w:"Cooling systems; investing in data-centre liquid cooling"}
+];
+
+const ROLE={make:["Makes",1],build:["Building",.6],sub:["Alternative",.45],use:["Buys",0]};
+const M=84,TODAY=59,LAB=[];for(let i=0;i<M;i++)LAB.push(new Date(2022,i,1).toLocaleDateString("en-IN",{month:"short",year:"2-digit"}));
+const mi=s=>{const[y,m]=s.split("-").map(Number);return (y-22)*12+m-1};
+const noise=(i,k)=>Math.sin(i*1.7+k*3.1)*1.2+Math.sin(i*.6+k)*0.8;
+function series(a,k){const p=a.map(([d,v])=>[mi(d),v]),o=[];for(let i=0;i<M;i++){let v;if(i<=p[0][0])v=p[0][1];else if(i>=p[p.length-1][0])v=p[p.length-1][1];else{for(let j=0;j<p.length-1;j++)if(i>=p[j][0]&&i<=p[j+1][0]){const t=(i-p[j][0])/(p[j+1][0]-p[j][0]||1);v=p[j][1]+t*(p[j+1][1]-p[j][1]);break}}if(i<=TODAY)v+=noise(i,k);o.push(Math.max(0,Math.min(100,Math.round(v*10)/10)))}return o}
+C.forEach((c,k)=>{c.si=series(c.in,k);c.sg=series(c.gl,k+7);c.short=c.n.replace(/ \(.*\)/,"")});
+const BANDS=[[0,"Adequate","#29bc9b"],[30,"Watch","#a1a1a1"],[50,"Tightening","#f5a623"],[70,"High risk","#ff4d4d"],[85,"Critical","#c50000"]];
+const band=v=>{let b=BANDS[0];for(const x of BANDS)if(v>=x[0])b=x;return b};
+const PAL=[null,"#007cf0","#ff0080","#29bc9b","#7928ca","#f5a623"];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN")+" cr";
+const CAPS=["Large","Mid","Small","Micro"];
+const capCat=co=>co.r?(co.r<=100?"Large":co.r<=250?"Mid":co.r<=500?"Small":"Micro"):"Micro";
+const fmtCap=n=>n>=100000?"₹"+(n/100000).toFixed(2)+"L cr":"₹"+(n/1000).toFixed(1)+"k cr";
+const capTip=co=>co.r?`AMFI rank #${co.r} · avg full mcap ${inr(co.mc)} (Jan–Jun 2026)`:"Outside the top 750 by AMFI average mcap: below about ₹5,400 cr";
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const st={th:ls.get("sa_th",[]),geo:ls.get("sa_geo","india"),sig:ls.get("sa_sig","early"),min:Math.max(30,ls.get("sa_min",35)),max:ls.get("sa_max",59),view:ls.get("sa_view2","analyst"),sel:[],cap:ls.get("sa_cap",[]),allp:ls.get("sa_allp",false),srcf:false,q:"",comp:"",role:"",tab:"ben",cAll:false,bs:{k:"score",dir:"desc"}};
+const $=id=>document.getElementById(id);
+let _pr=null;const css=v=>{if(!_pr){_pr=document.createElement("span");_pr.style.cssText="position:absolute;visibility:hidden;pointer-events:none";document.body.appendChild(_pr)}_pr.style.color="var("+v+")";return getComputedStyle(_pr).color};
+const pal=i=>i%6===0?css("--ink"):PAL[i%6];
+const narrow=()=>innerWidth<760;
+const val=c=>st.geo==="india"?c.si:c.sg;
+const LIVE=30,live=c=>now(c)>=LIVE;
+const inScope=()=>C.filter(c=>live(c)&&(!st.th.length||c.th.some(t=>st.th.includes(t))));
+const now=c=>val(c)[TODAY], chg=c=>Math.round((val(c)[TODAY]-val(c)[TODAY-6])*10)/10;
+const byNow=a=>a.slice().sort((x,y)=>now(y)-now(x));
+const arrow=d=>d>=3?"▲":d<=-3?"▼":"";
+const rising=c=>{const f=val(c)[TODAY+12]-now(c);return f>=3||(chg(c)>=3&&f>=0)};
+const isEarly=c=>{const v=now(c);return v>=35&&v<60&&rising(c)};
+const PRE=[{k:"early",n:"Early signal",rule:"35–59 · rising",min:35,max:59,f:isEarly},{k:"tight",n:"Tightening",rule:"50–69",min:50,max:69},{k:"high",n:"High risk +",rule:"70–100",min:70,max:100},{k:"all",n:"All parts",rule:"30–100",min:30,max:100}];
+const predOf=p=>p.f||(c=>{const v=now(c);return v>=p.min&&v<=p.max});
+const inR=c=>{const p=PRE.find(x=>x.k===st.sig);if(p)return predOf(p)(c);const v=now(c);return v>=st.min&&v<=st.max};
+const sigLabel=()=>st.sig==="early"?"Early signals":`Short ${st.min}–${st.max}`;
+const shortSet=()=>new Set(inScope().filter(c=>inR(c)).map(c=>c.id));
+
+function renderTop(){
+ const n=st.th.length;$("thbtn").textContent=n?(n===1?st.th[0]:`${n} themes`)+" ▾":"All themes ▾";
+ $("thmenu").innerHTML=`<label><input type="checkbox" data-t="" ${!n?"checked":""}>All themes<span class="r">${C.filter(live).length}</span></label>`+THEMES.map(t=>{const cs=C.filter(c=>live(c)&&c.th.includes(t)),s=cs.filter(c=>inR(c)).length;return `<label><input type="checkbox" data-t="${esc(t)}" ${st.th.includes(t)?"checked":""}>${esc(t)}<span class="r">${s}/${cs.length}</span></label>`}).join("");
+ document.querySelectorAll("#geo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===st.geo));
+ document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===st.view));
+ if(document.activeElement!==$("smin"))$("smin").value=st.min;if(document.activeElement!==$("smax"))$("smax").value=st.max;
+ document.body.classList.toggle("analyst",st.view==="analyst");
+}
+function renderKpis(){
+ const sc=inScope(),top=byNow(sc).slice(0,3),sh=shortSet();
+ const ben=leads().length,hurt=hurtList().length;
+ $("kpis").innerHTML=`<div class="kpi"><span class="mono">Tightest · ${st.geo==="india"?"India":"Global"} · Dec-26</span><div class="tight">${top.map(c=>`${esc(c.short)} <span>${now(c).toFixed(0)}</span>`).join(" · ")||"—"}</div></div>`+
+ [[sc.filter(c=>now(c)>=70).length,"High / critical","board"],[sh.size,`${sigLabel()} (of ${sc.length})`,"board"],[sc.filter(c=>chg(c)>=3).length,"Worsening 6M","board"],[ben,`Beneficiaries · ${hurt} hurt`,"list"]].map(([v,t,go])=>`<button class="kpi" data-go="${go}"><span class="mono">${t}</span><b>${v}</b></button>`).join("");
+}
+function autoSel(){const p=inScope().filter(inR);st.sel=byNow(p.length?p:inScope()).slice(0,5).map(c=>c.id)}
+function renderSig(){
+ const sc=inScope();
+ $("sigsel").innerHTML=PRE.map(p=>{const f=predOf(p),set=new Set(sc.filter(f).map(c=>c.id)),cos=CO.filter(co=>co.l.some(([cid,r])=>r!=="use"&&set.has(cid))).length;
+  return `<option value="${p.k}" ${st.sig===p.k?"selected":""}>${p.n} · ${p.rule} · ${set.size} ${set.size===1?"part":"parts"} · ${cos} ${cos===1?"co":"cos"}</option>`}).join("")+(st.sig==="custom"?`<option value="custom" selected>Custom ${st.min}–${st.max}</option>`:"");
+}
+function applySig(k){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest(".thr"))ae.blur();const p=PRE.find(x=>x.k===k);st.sig=k;st.min=p.min;st.max=p.max;st.comp="";ls.set("sa_sig",k);ls.set("sa_min",p.min);ls.set("sa_max",p.max);autoSel();all()}
+function renderLines(){
+ $("lines").innerHTML=st.sel.map((id,i)=>{const c=C.find(x=>x.id===id);return `<span class="lchip"><i style="background:${pal(i)}"></i>${esc(c.short)} <b>${now(c).toFixed(0)}</b><button data-rm="${id}" aria-label="Remove ${esc(c.short)}">✕</button></span>`}).join("")||'<span class="mono" style="text-transform:none">No lines selected</span>';
+ $("addmenu").innerHTML=`<div style="display:flex;gap:6px;padding:4px 4px 8px"><button class="btn" id="top5">Top 5</button><button class="btn" id="clr">Clear</button><span class="r mono" style="margin-left:auto;align-self:center">${st.sel.length}/6</span></div>`+byNow(inScope()).map(c=>`<label><input type="checkbox" data-c="${c.id}" ${st.sel.includes(c.id)?"checked":""}>${esc(c.n)}<span class="r">${now(c).toFixed(0)}</span></label>`).join("");
+ $("bandkey").innerHTML=BANDS.map((b,i)=>i===0?"":`<span><i style="background:${b[2]}"></i>${b[0]}${i<4?"–"+(BANDS[i+1][0]-1):"+"} ${b[1]}</span>`).join("");
+}
+let ch=null;
+function renderChart(){
+ if(!window.echarts){$("figbox").innerHTML='<p class="empty">Chart library failed to load. Board below has the same data.</p>';return}
+ if(!ch)ch=echarts.init($("chart"),null,{renderer:"svg"});
+ const ink=css("--ink"),mut=css("--mute"),hl=css("--hl"),cv=css("--cv"),nw=$("chart").clientWidth<560,ser=[];
+ st.sel.forEach((id,i)=>{const c=C.find(x=>x.id===id),v=val(c),col=pal(i);
+  ser.push({name:c.short,type:"line",showSymbol:false,smooth:.2,lineStyle:{width:2,color:col},itemStyle:{color:col},data:v.map((x,j)=>j<=TODAY?x:null)});
+  ser.push({name:c.short+"·p",type:"line",showSymbol:false,smooth:.2,lineStyle:{width:1.5,type:[4,3],color:col},itemStyle:{color:col},data:v.map((x,j)=>j>=TODAY?x:null)})});
+ ser.push({name:"_b",type:"line",data:LAB.map(()=>null),silent:true,markArea:{silent:true,data:BANDS.map((b,i)=>[{yAxis:b[0],itemStyle:{color:b[2],opacity:.06}},{yAxis:i<4?BANDS[i+1][0]:100}])},
+  markLine:{silent:true,symbol:"none",lineStyle:{color:mut,width:1,type:"solid"},label:{show:false},data:[{xAxis:TODAY}]}});
+ ch.setOption({animation:false,textStyle:{fontFamily:"Geist, Inter, sans-serif"},grid:{left:30,right:12,top:14,bottom:24},
+  tooltip:{trigger:"axis",confine:true,backgroundColor:cv,borderColor:hl,padding:[8,10],textStyle:{color:ink,fontSize:12},
+   formatter:ps=>{const i=ps[0].dataIndex,seen=new Set();let h=`<span style="font-family:Geist Mono;color:${mut}">${LAB[i]} · ${i>TODAY?"PATH":"OBSERVED"}</span><br>`;ps.forEach(p=>{if(p.value==null||p.seriesName==="_b")return;const nm=p.seriesName.replace("·p","");if(seen.has(nm))return;seen.add(nm);h+=`${p.marker}${esc(nm)} <b>${p.value}</b> <span style="color:${mut}">${band(p.value)[1]}</span><br>`});return h}},
+  xAxis:{type:"category",data:LAB,boundaryGap:false,axisLine:{lineStyle:{color:hl}},axisLabel:{color:mut,fontFamily:"Geist Mono, ui-monospace, Menlo, monospace",fontSize:11,interval:nw?23:11},axisTick:{show:false}},
+  yAxis:{type:"value",min:0,max:100,interval:nw?50:25,axisLabel:{color:mut,fontFamily:"Geist Mono, ui-monospace, Menlo, monospace",fontSize:11},splitLine:{lineStyle:{color:hl}}},series:ser},true);
+ ch.resize();
+}
+const bandIdx=v=>{let k=0;BANDS.forEach((b,i)=>{if(v>=b[0])k=i});return k};
+function sortBoard(a){const {k,dir}=st.bs,m=dir==="asc"?1:-1;
+ const key=k==="comp"?(x,y)=>x.n.localeCompare(y.n):k==="status"?(x,y)=>(bandIdx(now(x))-bandIdx(now(y)))||(chg(x)-chg(y))||(now(x)-now(y)):(x,y)=>now(x)-now(y);
+ return a.slice().sort((x,y)=>m*key(x,y))}
+function sortUI(){document.querySelectorAll("#board th[data-th]").forEach(th=>{const on=th.dataset.th===st.bs.k,b=th.querySelector(".sb");
+ th.setAttribute("aria-sort",on?(st.bs.dir==="asc"?"ascending":"descending"):"none");b.toggleAttribute("data-on",on);b.querySelector("i").textContent=on?(st.bs.dir==="asc"?"▲":"▼"):"⇅";
+ b.setAttribute("aria-label","Sort by "+b.firstChild.textContent+(on?(st.bs.dir==="asc"?", ascending":", descending"):""))})}
+function renderBoard(){
+ const sc=sortBoard(inScope());sortUI();$("boardsub").textContent=`${sc.length} components · ${st.geo==="india"?"IN":"GL"} · Dec-26`;
+ $("board").tBodies[0].innerHTML=sc.map(c=>{const v=now(c),b=band(v),d=chg(c),n=CO.filter(co=>co.l.some(l=>l[0]===c.id&&l[1]!=="use")).length,on=st.sel.includes(c.id),cf=c.conf<45?" ·low":"";
+  return `<tr><td><button class="lnk" data-d="${c.id}">${esc(c.n)}</button> ${sgChip(c)}</td><td class="n"><b>${v.toFixed(0)}</b></td><td><span class="sev"><i style="background:${b[2]}"></i>${b[1]} ${arrow(d)}</span>${isEarly(c)?' <span class="pill ek" title="Score 35–59 and rising">Early</span>':""}</td>
+  <td class="si drv">${esc(c.d)}${cf}</td><td class="n an">${c.si[TODAY].toFixed(0)}</td><td class="n an">${c.sg[TODAY].toFixed(0)}</td><td class="n an">${d>0?"+":""}${d.toFixed(0)}</td><td class="n an">${val(c)[M-1].toFixed(0)}</td><td class="n an">${c.conf}</td><td class="an drv">${esc(c.d)}</td>
+  <td>${n?`<button class="tbtn" data-co="${c.id}">${n} →</button>`:'<span class="mono">—</span>'}</td><td><button class="tbtn" data-tg="${c.id}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} chart">${on?"On":"+"}</button></td></tr>`}).join("");
+}
+function baseLeads(allp){
+ const sh=allp?new Set(inScope().map(c=>c.id)):shortSet(),q=st.q.trim().toLowerCase(),out=[];
+ CO.forEach(co=>{let L=co.l.filter(([cid,r])=>r!=="use"&&(st.comp?cid===st.comp:sh.has(cid)));
+  if(st.role)L=L.filter(l=>l[1]===st.role);if(st.srcf)L=L.filter(l=>l[2]);if(!L.length)return;
+  if(q&&!(co.n.toLowerCase().includes(q)||co.s.toLowerCase().includes(q)))return;
+  out.push({co,L,cat:capCat(co),sc:Math.max(...L.map(([cid,r])=>now(C.find(c=>c.id===cid))*ROLE[r][1]))})});
+ return out.sort((a,b)=>b.sc-a.sc);
+}
+function leads(){const b=baseLeads(st.allp);return st.cap.length?b.filter(x=>st.cap.includes(x.cat)):b}
+function hurtList(){const sh=shortSet(),q=st.q.trim().toLowerCase();return CO.filter(co=>co.l.some(([cid,r])=>r==="use"&&(st.comp?cid===st.comp:sh.has(cid)))&&(!q||co.n.toLowerCase().includes(q)||co.s.toLowerCase().includes(q)))}
+function renderList(){
+ const c=C.find(x=>x.id===st.comp);
+ $("comp").innerHTML=`<option value="">All short components</option>`+byNow(C.filter(live)).map(x=>`<option value="${x.id}" ${st.comp===x.id?"selected":""}>${esc(x.short)} · ${now(x).toFixed(0)}</option>`).join("");
+ document.querySelectorAll("#role button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===st.role));
+ $("allp").checked=st.allp;$("srcf").checked=st.srcf;
+ const B0=baseLeads(st.allp),extra=(!st.allp&&!c)?baseLeads(true).length-B0.length:0;
+ $("capseg").innerHTML=CAPS.map(k=>`<button data-k="${k}" aria-pressed="${st.cap.includes(k)}" title="${{Large:"AMFI top 100 · ≥ ₹1.06 lakh cr",Mid:"AMFI 101–250 · ≥ ₹33,664 cr",Small:"Rank 251–500 · ≥ ₹12,176 cr",Micro:"Rank 501+ · below ₹12,176 cr"}[k]}">${k} <i>${B0.filter(x=>x.cat===k).length}</i></button>`).join("");
+ $("fnote").innerHTML=c?`<div class="fnote"><span>Filtered: <b>${esc(c.short)}</b>${!inR(c)?" (outside range)":""}</span><button class="tbtn" id="fclear">Clear</button></div>`
+  :extra>0?`<div class="fnote"><span>+${extra} linked to parts outside ${st.sig==="early"?"early signals":st.min+"–"+st.max}</span><button class="tbtn" id="showall">Show</button></div>`:"";
+ document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===st.tab));
+ $("cotoggles").style.display=st.tab==="ben"?"":"none";
+ const A=leads(),H=hurtList();$("nb").textContent=A.length;$("nh").textContent=H.length;
+ if(st.tab==="hurt"){const sh=shortSet();$("list").innerHTML=H.length?H.map(co=>`<div class="row"><div class="r1"><h3>${esc(co.n)}</h3><span class="sym">${esc(co.s)}</span><span class="st">${co.l.filter(([cid,r])=>r==="use"&&(st.comp?cid===st.comp:sh.has(cid))).map(([cid])=>{const x=C.find(z=>z.id===cid);return esc(x.short)+" "+now(x).toFixed(0)}).join(" · ")}</span></div><div class="r2">Buys the short input · ${esc(co.w)}</div></div>`).join(""):'<div class="empty">No buyers exposed in this selection.</div>';return}
+ const lim=(narrow()&&!st.cAll)?8:999,L=A.slice(0,lim);
+ $("list").innerHTML=L.length?L.map(({co,L,sc,cat})=>{const src=[...new Set(L.filter(l=>l[2]).map(l=>l[2]))].map(k=>[0,0,k]);
+  return `<div class="row"><div class="r1"><h3 title="${esc(co.n)}">${esc(co.n)}</h3><span class="sym">${esc(co.s)}</span>${pxChip(co)}<span class="st"><span class="bar" aria-hidden="true"><b style="width:${sc}%"></b></span>${sc.toFixed(0)}</span></div>
+  <div class="r2">${L.map(([cid,r])=>{const x=C.find(z=>z.id===cid);return `<span class="pill ${r==="make"?"mk":""}">${ROLE[r][0]}</span> ${esc(x.short)} ${now(x).toFixed(0)}`}).join(" · ")}</div>
+  <div class="r3"><span class="pill" title="${esc(capTip(co))}">${cat}${co.mc?" · "+fmtCap(co.mc):""}</span>${src.length?src.map(l=>`<a href="${S[l[2]].u}" target="_blank" rel="noopener" title="${esc(S[l[2]].t)}">source ↗</a>`).join(""):'<span class="pill">verify</span>'}<a href="https://www.google.com/search?q=${encodeURIComponent(co.n+" share price NSE")}" target="_blank" rel="noopener">quote ↗</a></div></div>`}).join("")+(narrow()&&A.length>8?`<button class="btn more" id="cmore">${st.cAll?"Show fewer":"Show all "+A.length}</button>`:"")
+  :`<div class="empty">No matches. Widen the short range or themes, or clear filters.</div>`;
+}
+let opener=null;
+function openD(id,from){
+ const c=C.find(x=>x.id===id);if(!c)return;opener=from||document.activeElement;
+ const cos=CO.filter(co=>co.l.some(l=>l[0]===id)),on=st.sel.includes(id);
+ $("dbody").innerHTML=`<span class="mono">${c.th.map(esc).join(" · ")}</span><h2 id="dtitle">${esc(c.n)}</h2>
+ <div class="df"><div><span class="mono">IN</span><b>${c.si[TODAY].toFixed(0)}</b></div><div><span class="mono">GL</span><b>${c.sg[TODAY].toFixed(0)}</b></div><div><span class="mono">Dec-28</span><b>${c.si[M-1].toFixed(0)}</b></div><div><span class="mono">Conf</span><b>${c.conf}</b></div></div>
+ <div style="color:var(--body)">${band(now(c))[1]} ${arrow(chg(c))} · ${esc(c.d)}</div>
+ <div class="dacts"><button class="btn pri" data-dco="${id}">Companies →</button><button class="btn" data-dtg="${id}">${on?"Remove from chart":"Add to chart"}</button></div>
+ <h3>Events</h3>${c.ev.length?c.ev.map(e=>`<div class="ev"><time class="mono">${esc(e[0])}</time>${esc(e[1])} · <a href="${S[e[2]].u}" target="_blank" rel="noopener">source ↗</a></div>`).join(""):'<p class="mono" style="text-transform:none">No sourced event yet</p>'}
+ <h3>Linked companies</h3>${cos.length?`<ul>${cos.map(co=>`<li>${esc(co.n)} <span class="mono">${[...new Set(co.l.filter(l=>l[0]===id).map(l=>ROLE[l[1]][0]))].join(" · ")}</span></li>`).join("")}</ul>`:'<p class="mono" style="text-transform:none">No Indian listed company identified</p>'}`;
+ $("drawer").classList.add("on");$("scrim").classList.add("on");$("dx").focus();
+}
+function closeD(){if(!$("drawer").classList.contains("on"))return;$("drawer").classList.remove("on");$("scrim").classList.remove("on");if(opener&&opener.isConnected)opener.focus()}
+function toggleLine(id){if(st.sel.includes(id))st.sel=st.sel.filter(x=>x!==id);else{if(st.sel.length>=6){$("pickmsg").textContent="Max 6 lines";return false}st.sel.push(id)}$("pickmsg").textContent="";return true}
+function goCo(id){st.comp=id;st.role="";st.q="";st.tab="ben";$("q").value="";renderList();closeD();document.querySelector(".co").scrollIntoView({block:"start",behavior:"smooth"})}
+let LIVE_D=null;
+const fx=(v,d=1)=>v==null?"":(v>0?"+":"")+v.toFixed(d)+"%";
+const px=co=>LIVE_D&&LIVE_D.prices&&LIVE_D.prices[co.s];
+const sgl=c=>LIVE_D&&LIVE_D.signals&&LIVE_D.signals[c.id];
+const pxChip=co=>{const p=px(co);return p&&p.px!=null?`<span class="mono" title="Close ${p.date||""} · 1M ${fx(p.m1)} · 1Y ${fx(p.y1)}">₹${p.px.toLocaleString("en-IN",{maximumFractionDigits:p.px<100?2:0})} <span style="color:${p.m1>=0?"var(--up,#0a7d3b)":"var(--dn,#c0392b)"}">${fx(p.m1,0)}</span></span>`:""};
+const sgChip=c=>{const s=sgl(c);if(!s||s.news==null)return"";const up=s.news>=25;return `<span class="mono" title="News mentions, last 30d vs prior 90d avg: ${fx(s.news,0)}${s.imp!=null?" · India import value YoY "+fx(s.imp,0):""}">${up?"▲":s.news<=-25?"▼":"·"}</span>`};
+async function loadLive(){try{const r=await fetch("data.json?"+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(!j||!j.asOf)return;LIVE_D=j;const d=new Date(j.asOf),days=Math.floor((Date.now()-d)/864e5);const el=$("stamp");el.textContent="data: "+d.toISOString().slice(0,10)+(days>7?" · stale":"");if(days>7)el.style.color="var(--dn,#c0392b)";all()}catch(e){}}
+function all(){renderTop();renderSig();renderLines();renderChart();renderKpis();renderBoard();renderList()}
+function chartOnly(){renderLines();renderChart();renderBoard()}
+function menu(btn,box){const open=box.hidden;document.querySelectorAll(".menu").forEach(m=>m.hidden=true);document.querySelectorAll("[aria-haspopup]").forEach(b=>b.setAttribute("aria-expanded","false"));box.hidden=!open;btn.setAttribute("aria-expanded",open)}
+$("thbtn").addEventListener("click",e=>{e.stopPropagation();menu($("thbtn"),$("thmenu"))});
+$("addbtn").addEventListener("click",e=>{e.stopPropagation();menu($("addbtn"),$("addmenu"))});
+document.addEventListener("click",e=>{if(!e.composedPath().some(n=>n.classList&&n.classList.contains("menu")))document.querySelectorAll(".menu").forEach(m=>{if(!m.hidden){m.hidden=true;m.previousElementSibling.setAttribute("aria-expanded","false")}})});
+$("thmenu").addEventListener("change",e=>{const t=e.target.dataset.t;if(t==null)return;st.th=!t?[]:st.th.includes(t)?st.th.filter(x=>x!==t):[...st.th,t];ls.set("sa_th",st.th);st.comp="";autoSel();all();$("thmenu").hidden=false;$("thbtn").setAttribute("aria-expanded","true")});
+$("addmenu").addEventListener("change",e=>{const id=e.target.dataset.c;if(!id)return;if(toggleLine(id)===false)e.target.checked=false;chartOnly();$("addmenu").hidden=false});
+$("addmenu").addEventListener("click",e=>{if(e.target.id==="top5"){autoSel();chartOnly();$("addmenu").hidden=false}if(e.target.id==="clr"){st.sel=[];chartOnly();$("addmenu").hidden=false}});
+$("geo").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;st.geo=b.dataset.g;ls.set("sa_geo",st.geo);all()});
+$("view").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;st.view=b.dataset.v;ls.set("sa_view2",st.view);renderTop()});
+function setRange(src,fin){const cl=v=>Math.max(30,Math.min(100,v));let a=parseFloat($("smin").value),b=parseFloat($("smax").value);
+ if(isNaN(a)){if(!fin)return;a=st.min}if(isNaN(b)){if(!fin)return;b=st.max}a=cl(a);b=cl(b);
+ if(a>b){if(src==="min")b=a;else a=b}
+ st.min=a;st.max=b;st.sig="custom";ls.set("sa_sig","custom");ls.set("sa_min",a);ls.set("sa_max",b);
+ if(fin){$("smin").value=a;$("smax").value=b}
+ renderTop();renderSig();renderKpis();renderBoard();renderList()}
+$("sigsel").addEventListener("change",e=>{if(e.target.value!=="custom")applySig(e.target.value)});
+$("smin").addEventListener("input",()=>setRange("min",false));$("smax").addEventListener("input",()=>setRange("max",false));
+$("smin").addEventListener("change",()=>setRange("min",true));$("smax").addEventListener("change",()=>setRange("max",true));
+$("lines").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b){toggleLine(b.dataset.rm);chartOnly()}});
+$("kpis").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;(b.dataset.go==="board"?$("board"):$("list")).closest(".card").scrollIntoView({behavior:"smooth",block:"start"})});
+$("board").addEventListener("click",e=>{const sb=e.target.closest("[data-s]");if(sb){const k=sb.dataset.s;st.bs=st.bs.k===k?{k,dir:st.bs.dir==="asc"?"desc":"asc"}:{k,dir:k==="comp"?"asc":"desc"};renderBoard();return}const d=e.target.closest("[data-d]"),c=e.target.closest("[data-co]"),t=e.target.closest("[data-tg]");
+ if(d)openD(d.dataset.d,d);if(c)goCo(c.dataset.co);if(t){const id=t.dataset.tg;toggleLine(id);chartOnly();document.querySelector(`[data-tg="${id}"]`)?.focus()}});
+$("q").addEventListener("input",e=>{st.q=e.target.value;renderList()});
+$("comp").addEventListener("change",e=>{st.comp=e.target.value;renderList()});
+$("role").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;st.role=b.dataset.r;renderList()});
+$("allp").addEventListener("change",e=>{st.allp=e.target.checked;ls.set("sa_allp",st.allp);renderList();renderKpis()});
+$("capseg").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;st.cap=st.cap.includes(k)?st.cap.filter(x=>x!==k):[...st.cap,k];ls.set("sa_cap",st.cap);renderList();renderKpis()});
+$("srcf").addEventListener("change",e=>{st.srcf=e.target.checked;renderList();renderKpis()});
+$("fnote").addEventListener("click",e=>{if(e.target.id==="fclear"){st.comp="";renderList()}if(e.target.id==="showall"){st.allp=true;ls.set("sa_allp",true);renderList();renderKpis()}});
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;st.tab=b.dataset.tab;renderList()});
+$("list").addEventListener("click",e=>{if(e.target.id==="cmore"){st.cAll=!st.cAll;renderList()}});
+$("dbody").addEventListener("click",e=>{const c=e.target.closest("[data-dco]"),t=e.target.closest("[data-dtg]");if(c)goCo(c.dataset.dco);if(t){const id=t.dataset.dtg;toggleLine(id);chartOnly();t.textContent=st.sel.includes(id)?"Remove from chart":"Add to chart"}});
+$("dx").addEventListener("click",closeD);$("scrim").addEventListener("click",closeD);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeD();document.querySelectorAll(".menu").forEach(m=>m.hidden=true)}
+ if(e.key==="Tab"&&$("drawer").classList.contains("on")){const f=[...$("drawer").querySelectorAll("button,a")];if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+ if(e.key==="/"&&!/input|select/i.test(document.activeElement.tagName)){e.preventDefault();$("q").focus()}});
+$("reset").addEventListener("click",()=>{Object.assign(st,{th:[],geo:"india",sig:"early",min:35,max:59,comp:"",role:"",q:"",cap:[],allp:false,srcf:false,tab:"ben"});$("q").value="";ls.set("sa_th",[]);ls.set("sa_geo","india");ls.set("sa_sig","early");ls.set("sa_min",35);ls.set("sa_max",59);ls.set("sa_cap",[]);ls.set("sa_allp",false);autoSel();all()});
+{const p=PRE.find(x=>x.k===st.sig);if(p){st.min=p.min;st.max=p.max}}
+autoSel();all();loadLive();
+const ro=new ResizeObserver(()=>{if(ch)ch.resize()});ro.observe($("figbox"));
+let lastN=narrow();addEventListener("resize",()=>{const n=narrow();if(n!==lastN){lastN=n;renderChart();renderList()}});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{renderLines();renderChart()});
+new MutationObserver(()=>{renderLines();renderChart()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+}
+</script>
+</body>
+</html>
