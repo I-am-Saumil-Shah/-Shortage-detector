@@ -3,7 +3,7 @@
 Sources (all free): Yahoo Finance chart endpoint (prices), GDELT DOC 2.0 (news volume),
 UN Comtrade v1 (India imports, needs free key in COMTRADE_KEY; skipped if absent).
 Each source fails soft: previous values are kept and the failure is logged."""
-import json, os, sys, time, datetime as dt, urllib.request, urllib.parse
+import json, os, sys, time, datetime as dt, urllib.request, urllib.error, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(ROOT, "scripts", "config.json"), encoding="utf-8"))
@@ -11,18 +11,23 @@ OUT = os.environ.get("OUT", os.path.join(ROOT, "data.json"))
 YAHOO = os.environ.get("YAHOO_BASE", "https://query1.finance.yahoo.com")
 GDELT = os.environ.get("GDELT_BASE", "https://api.gdeltproject.org")
 COMTRADE = os.environ.get("COMTRADE_BASE", "https://comtradeapi.un.org")
-SLEEP = float(os.environ.get("GDELT_SLEEP", "6"))
+SLEEP = float(os.environ.get("GDELT_SLEEP", "8"))
 UA = {"User-Agent": "Mozilla/5.0 (ShortageAlpha data refresh; github actions)"}
 log = []
 
-def get(url, tries=3):
+def get(url, tries=3, wait=1.5, text_is_error=False):
+    """Retry on 429/5xx/timeouts; give up at once on other 4xx (e.g. 404 = wrong symbol)."""
+    err = None
     for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            err = e
+            if e.code not in (429, 500, 502, 503, 504): break
         except Exception as e:
             err = e
-            time.sleep(1.5 * (i + 1) if SLEEP else 0)
+        time.sleep(wait * (i + 1) if SLEEP else 0)
     raise err
 
 def pct(a, b):
@@ -32,7 +37,13 @@ def prices(prev):
     out, ok = dict(prev), 0
     for c in CFG["companies"]:
         try:
-            j = get(f"{YAHOO}/v8/finance/chart/{urllib.parse.quote(c['y'])}?range=1y&interval=1d")
+            j = None
+            for y in ([c["y"]] if isinstance(c["y"], str) else c["y"]):
+                try:
+                    j = get(f"{YAHOO}/v8/finance/chart/{urllib.parse.quote(y)}?range=1y&interval=1d"); break
+                except Exception:
+                    continue
+            if j is None: raise ValueError("no symbol worked: " + ",".join(c["y"]))
             r = j["chart"]["result"][0]
             ts, cl = r["timestamp"], r["indicators"]["quote"][0]["close"]
             pts = [(t, v) for t, v in zip(ts, cl) if v]
@@ -45,21 +56,35 @@ def prices(prev):
             log.append(f"price {c['s']}: {type(e).__name__}")
     return out, ok
 
-def news(prev):
-    out, ok = dict(prev), 0
-    for comp, q in CFG["gdelt"].items():
+def one_news(q):
+    u = f"{GDELT}/api/v2/doc/doc?query={urllib.parse.quote(q)}&mode=timelinevol&timespan=120d&format=json"
+    # GDELT answers rate limits with HTTP 429 or a plain-text body (JSON decode fails): retry slowly
+    for i in range(3):
         try:
-            u = f"{GDELT}/api/v2/doc/doc?query={urllib.parse.quote(q)}&mode=timelinevol&timespan=120d&format=json"
-            j = get(u)
+            j = get(u, tries=1)
             v = [p["value"] for p in j["timeline"][0]["data"]]
             if len(v) < 60: raise ValueError("short series")
             rec, base = v[-30:], v[:-30]
-            a, b = sum(rec) / len(rec), sum(base) / len(base)
-            out[comp] = {**out.get(comp, {}), "news": pct(a, b)}
-            ok += 1
-        except Exception as e:
-            log.append(f"news {comp}: {type(e).__name__}")
-        time.sleep(SLEEP)
+            return pct(sum(rec) / len(rec), sum(base) / len(base))
+        except (urllib.error.HTTPError, ValueError, KeyError, IndexError) as e:
+            err = e
+            time.sleep(SLEEP * 2 * (i + 1))
+    raise err
+
+def news(prev):
+    out, ok, todo = dict(prev), 0, list(CFG["gdelt"].items())
+    for rnd in (1, 2):                       # 2nd pass retries only what failed, after a cooldown
+        failed = []
+        for comp, q in todo:
+            try:
+                out[comp] = {**out.get(comp, {}), "news": one_news(q)}; ok += 1
+            except Exception as e:
+                failed.append((comp, q)); err = f"news {comp}: {type(e).__name__}"
+                if rnd == 2: log.append(err)
+            time.sleep(SLEEP)
+        todo = failed
+        if not todo: break
+        time.sleep(SLEEP * 4)
     return out, ok
 
 def trade(sig):

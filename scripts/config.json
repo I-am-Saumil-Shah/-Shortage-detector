@@ -52,171 +52,260 @@
  "companies": [
   {
    "s": "CGPOWER",
-   "y": "CGPOWER.NS"
+   "y": [
+    "CGPOWER.NS"
+   ]
   },
   {
    "s": "POWERINDIA",
-   "y": "POWERINDIA.NS"
+   "y": [
+    "POWERINDIA.NS"
+   ]
   },
   {
    "s": "ENRIN",
-   "y": "ENRIN.NS"
+   "y": [
+    "ENRIN.NS"
+   ]
   },
   {
    "s": "GVT&D",
-   "y": "GVT&D.NS"
+   "y": [
+    "GVT&D.NS"
+   ]
   },
   {
    "s": "TARIL",
-   "y": "TARIL.NS"
+   "y": [
+    "TARIL.NS"
+   ]
   },
   {
    "s": "SHILCHAR",
-   "y": "SHILCHAR.NS"
+   "y": [
+    "SHILCHAR.NS",
+    "SHILCHAR.BO",
+    "531201.BO"
+   ]
   },
   {
    "s": "VOLTAMP",
-   "y": "VOLTAMP.NS"
+   "y": [
+    "VOLTAMP.NS"
+   ]
   },
   {
    "s": "PREMIERENE",
-   "y": "PREMIERENE.NS"
+   "y": [
+    "PREMIERENE.NS"
+   ]
   },
   {
    "s": "WAAREEENER",
-   "y": "WAAREEENER.NS"
+   "y": [
+    "WAAREEENER.NS"
+   ]
   },
   {
    "s": "EMMVEE",
-   "y": "EMMVEE.NS"
+   "y": [
+    "EMMVEE.NS"
+   ]
   },
   {
    "s": "VIKRAMSOLR",
-   "y": "VIKRAMSOLR.NS"
+   "y": [
+    "VIKRAMSOLR.NS"
+   ]
   },
   {
    "s": "WEBELSOLAR",
-   "y": "WEBELSOLAR.NS"
+   "y": [
+    "WEBELSOLAR.NS"
+   ]
   },
   {
    "s": "BORORENEW",
-   "y": "BORORENEW.NS"
+   "y": [
+    "BORORENEW.NS"
+   ]
   },
   {
    "s": "HEG",
-   "y": "HEG.NS"
+   "y": [
+    "HEG.NS"
+   ]
   },
   {
    "s": "HSCL",
-   "y": "HSCL.NS"
+   "y": [
+    "HSCL.NS"
+   ]
   },
   {
    "s": "NEOGEN",
-   "y": "NEOGEN.NS"
+   "y": [
+    "NEOGEN.NS"
+   ]
   },
   {
    "s": "FLUOROCHEM",
-   "y": "FLUOROCHEM.NS"
+   "y": [
+    "FLUOROCHEM.NS"
+   ]
   },
   {
    "s": "ACUTAAS",
-   "y": "ACUTAAS.NS"
+   "y": [
+    "ACUTAAS.NS"
+   ]
   },
   {
    "s": "TCPLPACK",
-   "y": "TCPLPACK.NS"
+   "y": [
+    "TCPLPACK.NS"
+   ]
   },
   {
    "s": "SONACOMS",
-   "y": "SONACOMS.NS"
+   "y": [
+    "SONACOMS.NS"
+   ]
   },
   {
    "s": "UNOMINDA",
-   "y": "UNOMINDA.NS"
+   "y": [
+    "UNOMINDA.NS"
+   ]
   },
   {
    "s": "COALINDIA",
-   "y": "COALINDIA.NS"
+   "y": [
+    "COALINDIA.NS"
+   ]
   },
   {
    "s": "20MICRONS",
-   "y": "20MICRONS.NS"
+   "y": [
+    "20MICRONS.NS"
+   ]
   },
   {
    "s": "ARE&M",
-   "y": "ARE&M.NS"
+   "y": [
+    "ARE&M.NS"
+   ]
   },
   {
    "s": "EXIDEIND",
-   "y": "EXIDEIND.NS"
+   "y": [
+    "EXIDEIND.NS"
+   ]
   },
   {
    "s": "KAYNES",
-   "y": "KAYNES.NS"
+   "y": [
+    "KAYNES.NS"
+   ]
   },
   {
    "s": "NETWEB",
-   "y": "NETWEB.NS"
+   "y": [
+    "NETWEB.NS"
+   ]
   },
   {
    "s": "CDIL",
-   "y": "CDIL.NS"
+   "y": [
+    "CDIL.NS",
+    "CDIL.BO",
+    "517001.BO"
+   ]
   },
   {
    "s": "RIRPOWER",
-   "y": "RIRPOWER.NS"
+   "y": [
+    "RIRPOWER.NS",
+    "RIRPOWER.BO"
+   ]
   },
   {
    "s": "PTCIL",
-   "y": "PTCIL.NS"
+   "y": [
+    "PTCIL.NS"
+   ]
   },
   {
    "s": "MIDHANI",
-   "y": "MIDHANI.NS"
+   "y": [
+    "MIDHANI.NS"
+   ]
   },
   {
    "s": "AZAD",
-   "y": "AZAD.NS"
+   "y": [
+    "AZAD.NS"
+   ]
   },
   {
    "s": "MTARTECH",
-   "y": "MTARTECH.NS"
+   "y": [
+    "MTARTECH.NS"
+   ]
   },
   {
    "s": "BHARATFORG",
-   "y": "BHARATFORG.NS"
+   "y": [
+    "BHARATFORG.NS"
+   ]
   },
   {
    "s": "DATAPATTNS",
-   "y": "DATAPATTNS.NS"
+   "y": [
+    "DATAPATTNS.NS"
+   ]
   },
   {
    "s": "ASTRAMICRO",
-   "y": "ASTRAMICRO.NS"
+   "y": [
+    "ASTRAMICRO.NS"
+   ]
   },
   {
    "s": "APOLLO",
-   "y": "APOLLO.NS"
+   "y": [
+    "APOLLO.NS"
+   ]
   },
   {
    "s": "CENTUM",
-   "y": "CENTUM.NS"
+   "y": [
+    "CENTUM.NS"
+   ]
   },
   {
    "s": "PARAS",
-   "y": "PARAS.NS"
+   "y": [
+    "PARAS.NS"
+   ]
   },
   {
    "s": "DCXINDIA",
-   "y": "DCXINDIA.NS"
+   "y": [
+    "DCXINDIA.NS"
+   ]
   },
   {
    "s": "AEROFLEX",
-   "y": "AEROFLEX.NS"
+   "y": [
+    "AEROFLEX.NS"
+   ]
   },
   {
    "s": "BLUESTARCO",
-   "y": "BLUESTARCO.NS"
+   "y": [
+    "BLUESTARCO.NS"
+   ]
   }
  ],
  "amfi": {
