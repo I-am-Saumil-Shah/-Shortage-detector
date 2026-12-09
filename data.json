@@ -1,5 +1,6 @@
 {
- "asOf": "2026-12-09T11:15:00Z",
+ "asOf": "2026-12-09T12:34:20Z",
+ "signalsAsOf": "2026-12-09T12:34:20Z",
  "prices": {
   "CGPOWER": {
    "px": 810.0,
@@ -260,23 +261,31 @@
   }
  },
  "meta": {
+  "mode": "all",
   "pricesOk": 39,
   "pricesTotal": 42,
-  "newsOk": 7,
+  "newsOk": 0,
   "newsTotal": 15,
   "tradeOk": 0,
   "errors": [
-   "price SHILCHAR: HTTPError",
-   "price CDIL: HTTPError",
-   "price RIRPOWER: HTTPError",
-   "news trf: HTTPError",
-   "news mem: HTTPError",
-   "news glass: HTTPError",
-   "news lfp: HTTPError",
-   "news salt: HTTPError",
-   "news sep: HTTPError",
-   "news sic: JSONDecodeError",
-   "news cool: HTTPError",
+   "price SHILCHAR: ValueError",
+   "price CDIL: ValueError",
+   "price RIRPOWER: ValueError",
+   "news mag: skipped, time budget",
+   "news trf: skipped, time budget",
+   "news mem: skipped, time budget",
+   "news cell: skipped, time budget",
+   "news glass: skipped, time budget",
+   "news gra: skipped, time budget",
+   "news lfp: skipped, time budget",
+   "news salt: skipped, time budget",
+   "news sep: skipped, time budget",
+   "news igbt: skipped, time budget",
+   "news sic: skipped, time budget",
+   "news cast: skipped, time budget",
+   "news spc: skipped, time budget",
+   "news rf: skipped, time budget",
+   "news cool: skipped, time budget",
    "comtrade: no COMTRADE_KEY, skipped"
   ]
  }
